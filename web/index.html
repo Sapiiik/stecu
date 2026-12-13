@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>STECU | Ambil foto KTP</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header class="kepala">
+    <span class="stempel" aria-label="STECU">STECU</span>
+    <p class="slogan">Stempel terlacak untuk foto KTP yang kamu kirim.</p>
+    <nav class="navigasi" aria-label="Halaman STECU">
+      <a href="index.html" aria-current="page">Kirim foto</a>
+      <a href="cek.html">Cek Pembocor</a>
+    </nav>
+  </header>
+
+  <main class="halaman">
+    <section class="panel-aksi" aria-labelledby="judul-ambil">
+      <h1 id="judul-ambil">Ambil foto KTP</h1>
+      <p class="keterangan">
+        Unggah foto atau pakai kamera. Foto diolah di peramban ini dan baru
+        dikirim ke server saat kamu membuat link.
+      </p>
+
+      <div class="tombol-baris">
+        <label class="tombol tombol-utama">
+          Unggah foto
+          <input id="input-file" type="file" accept="image/*" class="tersembunyi">
+        </label>
+        <button id="tombol-kamera" type="button" class="tombol">Pakai kamera</button>
+      </div>
+
+      <div id="panel-kamera" class="panel-kamera" hidden>
+        <video id="video-kamera" playsinline muted></video>
+        <button id="tombol-ambil" type="button" class="tombol tombol-utama">Ambil foto</button>
+      </div>
+
+      <div id="panel-sudut" class="panel-sudut" hidden>
+        <h2>Tandai sudut kartu</h2>
+        <p id="petunjuk-sudut" class="keterangan" aria-live="polite"></p>
+        <label class="pilihan">
+          <input id="pilihan-kontras" type="checkbox">
+          Perjelas kontras hasil
+        </label>
+        <div class="tombol-baris">
+          <button id="tombol-luruskan" type="button" class="tombol tombol-utama" disabled>Luruskan Kartu</button>
+          <button id="tombol-ulangi" type="button" class="tombol">Ulangi titik</button>
+        </div>
+      </div>
+
+      <div id="panel-kompres" class="panel-kompres" hidden>
+        <h2>Kompres ke .stecu</h2>
+        <p class="keterangan">
+          Kualitas rendah membuat file lebih kecil, tetapi tulisan di kartu bisa kabur.
+        </p>
+        <div class="kualitas">
+          <label for="slider-kualitas">Kualitas</label>
+          <output id="nilai-kualitas" for="slider-kualitas">50</output>
+        </div>
+        <input id="slider-kualitas" type="range" min="1" max="100" value="50">
+
+        <div class="batang-ukuran" aria-hidden="true">
+          <div class="batang batang-mentah"></div>
+          <div id="batang-stecu" class="batang batang-stecu"></div>
+        </div>
+        <dl class="statistik">
+          <div><dt>Ukuran mentah</dt><dd id="ukuran-mentah"></dd></div>
+          <div><dt>Ukuran .stecu</dt><dd id="ukuran-stecu"></dd></div>
+          <div><dt>Rasio</dt><dd id="rasio"></dd></div>
+          <div><dt>Kemiripan (PSNR)</dt><dd id="psnr"></dd></div>
+        </dl>
+        <p class="keterangan catatan">PSNR di atas 30 dB biasanya tidak terlihat bedanya oleh mata.</p>
+      </div>
+
+      <form id="panel-bagikan" class="panel-bagikan" hidden>
+        <h2>Bagikan ke penerima</h2>
+        <p class="keterangan">Buat satu link untuk setiap penerima. File .stecu di atas yang dikirim.</p>
+        <label class="label-isian" for="input-penerima">Nama penerima</label>
+        <input id="input-penerima" class="isian" type="text" maxlength="40" autocomplete="off"
+               placeholder="Contoh: Kos Melati" required>
+        <fieldset class="pilihan-berlaku">
+          <legend class="label-isian">Link berlaku</legend>
+          <label class="pilihan"><input type="radio" name="berlaku" value="sekali" checked> Sekali buka</label>
+          <label class="pilihan"><input type="radio" name="berlaku" value="24j"> 24 jam</label>
+          <label class="pilihan"><input type="radio" name="berlaku" value="7h"> 7 hari</label>
+        </fieldset>
+        <button id="tombol-bagikan" type="submit" class="tombol tombol-utama">Buat Link Aman</button>
+
+        <div id="hasil-link" class="hasil-link" hidden>
+          <label id="label-link" class="label-isian" for="link-aman"></label>
+          <div class="baris-link">
+            <input id="link-aman" class="isian" type="text" readonly>
+            <button id="tombol-salin" type="button" class="tombol">Salin</button>
+          </div>
+          <p id="keterangan-link" class="keterangan catatan"></p>
+        </div>
+      </form>
+
+      <p id="pesan" class="pesan" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="meja" aria-label="Pratinjau foto">
+      <div id="kosong" class="kosong">
+        <p>Belum ada foto.</p>
+        <p class="keterangan">Foto KTP yang kamu pilih akan tampil di sini dalam ukuran aslinya.</p>
+      </div>
+
+      <figure id="lembar-foto" class="lembar" hidden>
+        <figcaption>Foto asli</figcaption>
+        <div id="bingkai-foto" class="bingkai">
+          <canvas id="kanvas-pratinjau" class="pratinjau"></canvas>
+          <svg class="garis-sudut" aria-hidden="true" preserveAspectRatio="none">
+            <polyline id="garis-sudut" vector-effect="non-scaling-stroke"></polyline>
+          </svg>
+          <button type="button" class="titik-sudut" aria-label="Sudut kiri-atas" hidden>1</button>
+          <button type="button" class="titik-sudut" aria-label="Sudut kanan-atas" hidden>2</button>
+          <button type="button" class="titik-sudut" aria-label="Sudut kanan-bawah" hidden>3</button>
+          <button type="button" class="titik-sudut" aria-label="Sudut kiri-bawah" hidden>4</button>
+        </div>
+        <p id="info-foto" class="info-ukuran"></p>
+      </figure>
+
+      <figure id="lembar-hasil" class="lembar" hidden>
+        <figcaption>Hasil lurus</figcaption>
+        <canvas id="kanvas-hasil" class="pratinjau"></canvas>
+        <p id="info-hasil" class="info-ukuran"></p>
+      </figure>
+
+      <figure id="lembar-kompres" class="lembar" hidden>
+        <figcaption>Setelah kompresi</figcaption>
+        <canvas id="kanvas-kompres" class="pratinjau"></canvas>
+        <p id="info-kompres" class="info-ukuran"></p>
+        <p id="info-watermark" class="info-ukuran"></p>
+      </figure>
+    </section>
+  </main>
+</body>
+</html>

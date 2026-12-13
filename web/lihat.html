@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Token ada di alamat halaman: jangan sampai terkirim ke situs lain lewat Referer -->
+  <meta name="referrer" content="no-referrer">
+  <title>STECU | Foto KTP untukmu</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="lihat.js"></script>
+</head>
+<body>
+  <header class="kepala">
+    <span class="stempel" aria-label="STECU">STECU</span>
+    <p class="slogan">Stempel terlacak untuk foto KTP yang kamu kirim.</p>
+  </header>
+
+  <main class="halaman halaman-lihat">
+    <section aria-labelledby="judul-lihat">
+      <h1 id="judul-lihat">Foto KTP yang dibagikan untukmu</h1>
+      <p class="keterangan">
+        Link ini dibuat khusus untuk satu penerima. Pakai foto ini hanya untuk keperluan
+        yang disepakati, dan jangan teruskan link-nya ke orang lain.
+      </p>
+      <p id="status" class="status-lihat" role="status" aria-live="polite">Membuka foto…</p>
+    </section>
+
+    <section id="meja-lihat" class="meja meja-lihat" aria-label="Foto KTP">
+      <figure id="lembar-lihat" class="lembar" hidden>
+        <canvas id="kanvas-lihat" class="pratinjau"></canvas>
+        <figcaption id="info-lihat" class="info-ukuran"></figcaption>
+      </figure>
+    </section>
+  </main>
+</body>
+</html>

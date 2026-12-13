@@ -1,0 +1,7 @@
+# File .stecu dan shares.json dibuat server saat berjalan
+data/
+
+__pycache__/
+
+# Konfigurasi Claude Code (lokal, tidak ikut repo)
+.claude/

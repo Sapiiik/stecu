@@ -1,0 +1,532 @@
+/* Gaya STECU. Tanpa font atau CSS dari luar: hanya font bawaan sistem. */
+
+:root {
+  --kertas: #f3f6f9;      /* latar halaman, putih kebiruan seperti kertas dokumen */
+  --tinta: #1c2a3b;       /* teks utama, biru tinta */
+  --abu: #586879;         /* teks keterangan */
+  --garis: #cfd9e3;       /* garis tepi */
+  --biru-ktp: #a9cbe6;    /* biru muda khas KTP */
+  --merah-stempel: #b42a22;
+  --meja: #2e3a46;        /* alas pratinjau, supaya kartu terlihat jelas tepinya */
+
+  --font: "Segoe UI", "Noto Sans", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--kertas);
+  color: var(--tinta);
+  font-family: var(--font);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+/* --- Kepala: cap STECU ---------------------------------------------------- */
+
+.kepala {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+  padding: 1.5rem 1rem 1rem;
+  max-width: 84rem;
+  margin: 0 auto;
+}
+
+.stempel {
+  display: inline-block;
+  padding: 0.1em 0.45em;
+  border: 3px solid var(--merah-stempel);
+  border-radius: 6px;
+  outline: 1px solid var(--merah-stempel);
+  outline-offset: 3px;
+  color: var(--merah-stempel);
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  line-height: 1.2;
+  transform: rotate(-4deg);
+}
+
+.slogan {
+  margin: 0;
+  color: var(--abu);
+  max-width: 34ch;
+}
+
+.navigasi {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+}
+
+@media (min-width: 860px) {
+  .navigasi { margin-left: auto; }
+}
+
+.navigasi a {
+  padding: 0.5rem 0;
+  border-bottom: 3px solid transparent;
+  color: var(--tinta);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.navigasi a:hover { border-bottom-color: var(--biru-ktp); }
+.navigasi a[aria-current="page"] { border-bottom-color: var(--merah-stempel); }
+
+.navigasi a:focus-visible {
+  outline: 3px solid var(--merah-stempel);
+  outline-offset: 2px;
+}
+
+/* --- Tata letak: panel aksi di kiri, meja pratinjau di kanan --------------- */
+
+.halaman {
+  display: grid;
+  gap: 1.5rem;
+  max-width: 84rem;
+  margin: 0 auto;
+  padding: 0 1rem 2rem;
+}
+
+@media (min-width: 860px) {
+  .halaman {
+    grid-template-columns: 19rem 1fr;
+    align-items: start;
+  }
+}
+
+h1 {
+  margin: 0 0 0.5rem;
+  font-size: 1.6rem;
+  line-height: 1.25;
+}
+
+.keterangan {
+  margin: 0 0 1.25rem;
+  color: var(--abu);
+  max-width: 60ch;
+}
+
+/* --- Tombol --------------------------------------------------------------- */
+
+.tombol-baris {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.tombol {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.1rem;
+  border: 2px solid var(--tinta);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--tinta);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tombol:hover { background: var(--biru-ktp); }
+
+.tombol-utama {
+  background: var(--tinta);
+  color: var(--kertas);
+}
+
+.tombol-utama:hover { background: #2c4058; }
+
+.tombol:disabled {
+  border-color: var(--garis);
+  background: var(--garis);
+  color: var(--abu);
+  cursor: not-allowed;
+}
+
+.tombol:focus-visible,
+.tombol:has(:focus-visible) {
+  outline: 3px solid var(--merah-stempel);
+  outline-offset: 2px;
+}
+
+/* Input file tetap bisa difokus keyboard, tapi yang terlihat hanya label-nya. */
+.tersembunyi {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* --- Kamera --------------------------------------------------------------- */
+
+.panel-kamera {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.panel-kamera[hidden] { display: none; }
+
+.panel-kamera video {
+  width: 100%;
+  border-radius: 8px;
+  background: var(--meja);
+}
+
+/* --- Tandai sudut --------------------------------------------------------- */
+
+.panel-sudut {
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--garis);
+}
+
+.panel-sudut[hidden] { display: none; }
+
+h2 {
+  margin: 0 0 0.4rem;
+  font-size: 1.2rem;
+  line-height: 1.3;
+}
+
+.pilihan {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  cursor: pointer;
+}
+
+.pilihan input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--tinta);
+}
+
+/* --- Kompres -------------------------------------------------------------- */
+
+.panel-kompres {
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--garis);
+}
+
+.panel-kompres[hidden] { display: none; }
+
+.kualitas {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-weight: 600;
+}
+
+.kualitas output {
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+#slider-kualitas {
+  width: 100%;
+  margin: 0.25rem 0 1.25rem;
+  accent-color: var(--tinta);
+}
+
+/* Dua batang: panjang batang .stecu sebanding dengan ukurannya terhadap data mentah. */
+.batang-ukuran {
+  display: grid;
+  gap: 0.35rem;
+  margin-bottom: 0.75rem;
+}
+
+.batang {
+  height: 0.6rem;
+  border-radius: 3px;
+}
+
+.batang-mentah { background: var(--garis); }
+
+.batang-stecu {
+  min-width: 3px;
+  background: var(--merah-stempel);
+}
+
+.statistik {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem 1rem;
+  margin: 0 0 0.75rem;
+}
+
+.statistik dt {
+  color: var(--abu);
+  font-size: 0.875rem;
+}
+
+.statistik dd {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.catatan {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+/* --- Bagikan ------------------------------------------------------------- */
+
+.panel-bagikan {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--garis);
+}
+
+.panel-bagikan[hidden] { display: none; }
+.panel-bagikan h2,
+.panel-bagikan .keterangan { margin-bottom: 0.25rem; }
+.panel-bagikan .tombol { justify-self: start; margin-top: 0.5rem; }
+
+.label-isian {
+  padding: 0;
+  font-weight: 600;
+}
+
+.isian {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--garis);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--tinta);
+  font: inherit;
+}
+
+.isian:focus-visible {
+  border-color: var(--tinta);
+  outline: 3px solid var(--merah-stempel);
+  outline-offset: 2px;
+}
+
+.pilihan-berlaku {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.pilihan-berlaku legend { margin-bottom: 0.4rem; }
+.pilihan-berlaku .pilihan { margin-bottom: 0.25rem; }
+
+/* Link hasil: dibingkai garis putus-putus merah seperti cap yang baru ditera. */
+.hasil-link {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 2px dashed var(--merah-stempel);
+  border-radius: 10px;
+}
+
+.hasil-link[hidden] { display: none; }
+
+.baris-link {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.baris-link .isian {
+  min-width: 0;
+  font-size: 0.875rem;
+}
+
+.pesan {
+  margin: 1rem 0 0;
+  color: var(--merah-stempel);
+  font-weight: 600;
+}
+
+.pesan:empty { display: none; }
+
+/* --- Meja pratinjau ------------------------------------------------------- */
+
+/* Foto asli dan hasil lurus berdampingan bila layar cukup lebar. */
+.meja {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  align-items: start;
+  justify-items: center;
+  gap: 1.5rem;
+  min-height: 22rem;
+  padding: 1.5rem;
+  border-radius: 12px;
+  background: var(--meja);
+  color: #e6edf3;
+}
+
+.lembar {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  margin: 0;
+  min-width: 0;
+}
+
+.lembar[hidden] { display: none; }
+
+/* Foto asli selebar meja (target ketuk sudut lebih besar); hasil lurus dan
+   hasil kompresi berdampingan di bawahnya supaya mudah dibandingkan. */
+#lembar-foto { grid-column: 1 / -1; }
+
+.lembar figcaption {
+  justify-self: start;
+  font-weight: 600;
+}
+
+/* Bingkai mengikuti ukuran canvas, jadi titik sudut bisa diposisikan dalam persen. */
+.bingkai {
+  position: relative;
+  max-width: 100%;
+}
+
+.bingkai.menunggu-titik { cursor: crosshair; }
+
+.garis-sudut {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.garis-sudut polyline {
+  fill: none;
+  stroke: #ff6b5e;
+  stroke-width: 2;
+}
+
+.titik-sudut {
+  position: absolute;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--merah-stempel);
+  color: #fff;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  transform: translate(-50%, -50%);
+  cursor: grab;
+  touch-action: none; /* supaya menggeser titik tidak ikut menggulir halaman di HP */
+}
+
+.titik-sudut[hidden] { display: none; }
+.titik-sudut:active { cursor: grabbing; }
+
+.titik-sudut:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+.kosong {
+  grid-column: 1 / -1;
+  align-self: center;
+  max-width: 30ch;
+  padding: 2rem 1.5rem;
+  border: 2px dashed #6c7d8e;
+  border-radius: 10px;
+  text-align: center;
+}
+
+.kosong[hidden] { display: none; }
+
+.kosong p { margin: 0 0 0.5rem; font-weight: 600; }
+.kosong .keterangan { margin: 0; color: #b8c5d1; font-weight: 400; }
+
+/* Canvas hanya diperkecil tampilannya oleh CSS bila lebih besar dari layar;
+   isi pixel-nya tetap ukuran asli. */
+.pratinjau {
+  display: block;
+  max-width: 100%;
+  max-height: 70vh;
+  border-radius: 4px;
+}
+
+.info-ukuran {
+  margin: 0;
+  color: #b8c5d1;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere; /* nama penerima tanpa spasi tetap muat di layar kecil */
+}
+
+.info-ukuran:empty { display: none; }
+
+/* --- Halaman penerima (lihat.html) ---------------------------------------- */
+
+@media (min-width: 860px) {
+  .halaman.halaman-lihat { grid-template-columns: 19rem 1fr; }
+}
+
+.status-lihat {
+  margin: 0;
+  font-weight: 600;
+}
+
+.status-lihat:empty { display: none; }
+.status-lihat.galat { color: var(--merah-stempel); }
+
+.meja-lihat { grid-template-columns: 1fr; }
+
+/* Tinggi tidak dibatasi, supaya di desktop foto tampil ukuran asli (1:1). Bila diperkecil,
+   tangkapan layarnya kehilangan watermark LSB dan tidak bisa dilacak. */
+#kanvas-lihat { max-height: none; }
+.meja[hidden] { display: none; }
+
+/* --- Cek Pembocor (cek.html) ---------------------------------------------- */
+
+.petunjuk-file { margin-top: 0.5rem; }
+
+.hasil-cek { margin-top: 1rem; }
+.hasil-cek .hasil-link p { margin: 0; }
+
+/* Nama penerima ditera seperti cap STECU; nama panjang turun baris supaya muat di layar kecil. */
+.hasil-cek .hasil-link .stempel {
+  justify-self: start;
+  max-width: 100%;
+  margin: 0.9rem 0;
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+}
+
+/* Tidak terbaca bukan temuan, jadi bingkainya polos dan tidak memakai merah stempel. */
+.hasil-netral { border: 2px solid var(--garis); }
+
+.panel-petunjuk {
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--garis);
+}
+
+.daftar-petunjuk {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding-left: 1.2rem;
+  color: var(--abu);
+}

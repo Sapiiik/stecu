@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>STECU | Cek Pembocor</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="cek.js"></script>
+</head>
+<body>
+  <header class="kepala">
+    <span class="stempel" aria-label="STECU">STECU</span>
+    <p class="slogan">Stempel terlacak untuk foto KTP yang kamu kirim.</p>
+    <nav class="navigasi" aria-label="Halaman STECU">
+      <a href="index.html">Kirim foto</a>
+      <a href="cek.html" aria-current="page">Cek Pembocor</a>
+    </nav>
+  </header>
+
+  <main class="halaman">
+    <section aria-labelledby="judul-cek">
+      <h1 id="judul-cek">Cek Pembocor</h1>
+      <p class="keterangan">
+        Menemukan foto KTP-mu di tempat yang tidak semestinya? Unggah di sini untuk
+        mencari tahu link siapa yang menjadi asalnya.
+      </p>
+
+      <div class="tombol-baris">
+        <label class="tombol tombol-utama">
+          Unggah foto temuan
+          <input id="input-temuan" type="file" accept="image/*" class="tersembunyi"
+                 aria-describedby="petunjuk-file">
+        </label>
+      </div>
+      <p id="petunjuk-file" class="keterangan catatan petunjuk-file">Pakai file BMP atau PNG.</p>
+
+      <div id="hasil-cek" class="hasil-cek" role="status" aria-live="polite">
+        <p id="status-cek" class="status-lihat"></p>
+
+        <div id="hasil-ditemukan" class="hasil-link" hidden>
+          <h2>Asal foto ditemukan</h2>
+          <p>Salinan ini berasal dari link yang dibuat untuk</p>
+          <p id="nama-penerima" class="stempel"></p>
+          <p id="tanggal-link"></p>
+          <p class="keterangan catatan">
+            Ini menunjukkan asal salinannya, bukan siapa yang menyebarkannya. Link atau
+            fotonya bisa saja sempat berpindah tangan.
+          </p>
+        </div>
+
+        <div id="hasil-tidak-terbaca" class="hasil-link hasil-netral" hidden>
+          <h2>Asal foto tidak diketahui</h2>
+          <p id="alasan-cek"></p>
+          <p class="keterangan catatan">
+            Hasil ini tidak menunjuk ke penerima mana pun. Kalau tulisan merah di foto
+            masih terlihat, nama dan tanggalnya bisa kamu baca langsung.
+          </p>
+        </div>
+
+        <p id="galat-cek" class="pesan"></p>
+      </div>
+
+      <div class="panel-petunjuk">
+        <h2>Supaya bisa dilacak</h2>
+        <ul class="daftar-petunjuk">
+          <li>Pakai salinan asli atau tangkapan layar dalam ukuran asli, jangan diperbesar atau diperkecil.</li>
+          <li>Potong gambarnya sampai kartu mengisi sebagian besar gambar.</li>
+          <li>
+            Foto yang sudah dikirim lewat WhatsApp atau disimpan sebagai JPEG tidak bisa
+            dilacak dengan cara ini, tetapi tulisan merahnya masih bisa dibaca.
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="meja meja-lihat" aria-label="Pratinjau foto temuan">
+      <div id="kosong" class="kosong">
+        <p>Belum ada foto.</p>
+        <p class="keterangan">Foto yang kamu unggah akan tampil di sini.</p>
+      </div>
+
+      <figure id="lembar-temuan" class="lembar" hidden>
+        <figcaption>Foto temuan</figcaption>
+        <canvas id="kanvas-temuan" class="pratinjau"></canvas>
+        <p id="info-temuan" class="info-ukuran"></p>
+      </figure>
+    </section>
+  </main>
+</body>
+</html>
