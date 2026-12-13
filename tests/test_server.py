@@ -1,4 +1,4 @@
-"""Tes endpoint server.py: POST /api/bagikan, GET /api/lihat, dan POST /api/cek.
+"""Tes endpoint server.py: POST /api/bagikan, GET /api/lihat, POST /api/cek, dan GET /api/riwayat.
 
 Server sungguhan dijalankan di port acak dengan folder data sementara.
 Waktu disimulasikan dengan mengganti server.sekarang() (unittest.mock).
@@ -288,6 +288,68 @@ class TesServer(unittest.TestCase):
         for nilai in ("-1", "abc", ""):
             with self.subTest(content_length=nilai):
                 self.assertEqual(self.cek(b"", {"Content-Length": nilai})[0].status, 400)
+
+    # --- GET /api/riwayat ---------------------------------------------------
+
+    def riwayat(self, waktu):
+        with mock.patch("server.sekarang", return_value=waktu):
+            jawaban, isi = self.minta("GET", "/api/riwayat")
+        self.assertEqual(jawaban.status, 200, isi)
+        return jawaban, json.loads(isi)
+
+    def test_riwayat_kosong(self):
+        jawaban, daftar = self.riwayat(WAKTU_AWAL)
+        self.assertEqual(daftar, [])
+        self.assertEqual(jawaban.getheader("Cache-Control"), "no-store")
+        self.assertTrue(jawaban.getheader("Content-Type").startswith("application/json"))
+
+    def test_riwayat_terbaru_dulu_dan_hanya_lima_kunci(self):
+        with mock.patch("server.sekarang", return_value=WAKTU_AWAL):
+            self.bagikan(penerima="Kos%20Melati", berlaku="24j")
+        with mock.patch("server.sekarang", return_value=WAKTU_AWAL + 60):
+            self.bagikan(penerima="Panitia", berlaku="sekali")
+        _, daftar = self.riwayat(WAKTU_AWAL + 120)
+        # assertEqual pada seluruh isi: id, file, token_hash, dan link tidak boleh ikut terkirim
+        self.assertEqual(daftar, [
+            {"penerima": "Panitia", "dibuat": WAKTU_AWAL + 60,
+             "berlaku_sampai": WAKTU_AWAL + 60 + 7 * 24 * SATU_JAM, "sekali": True, "status": "aktif"},
+            {"penerima": "Kos Melati", "dibuat": WAKTU_AWAL,
+             "berlaku_sampai": WAKTU_AWAL + 24 * SATU_JAM, "sekali": False, "status": "aktif"},
+        ])
+
+    def test_riwayat_maksimal_20_yang_terbaru(self):
+        for i in range(22):
+            with mock.patch("server.sekarang", return_value=WAKTU_AWAL + i):
+                self.bagikan(penerima=f"Penerima%20{i}")
+        _, daftar = self.riwayat(WAKTU_AWAL + 30)
+        self.assertEqual([baris["penerima"] for baris in daftar], [f"Penerima {i}" for i in range(21, 1, -1)])
+
+    def test_riwayat_status_sejalan_dengan_lihat_di_batas_kedaluwarsa(self):
+        with mock.patch("server.sekarang", return_value=WAKTU_AWAL):
+            token = self.bagikan_dan_ambil_token("24j")
+        batas = WAKTU_AWAL + 24 * SATU_JAM
+        for waktu, status, kode in ((batas, "aktif", 200), (batas + 1, "kedaluwarsa", 410)):
+            with self.subTest(status=status):
+                self.assertEqual(self.riwayat(waktu)[1][0]["status"], status)
+                with mock.patch("server.sekarang", return_value=waktu):
+                    self.assertEqual(self.lihat(token)[0].status, kode)
+
+    def test_riwayat_link_sekali_buka(self):
+        with mock.patch("server.sekarang", return_value=WAKTU_AWAL):
+            dibuka = self.bagikan_dan_ambil_token("sekali")
+            self.bagikan_dan_ambil_token("sekali")  # tidak pernah dibuka
+            self.assertEqual(self.lihat(dibuka)[0].status, 200)
+        _, daftar = self.riwayat(WAKTU_AWAL + 1)
+        self.assertEqual([baris["status"] for baris in daftar], ["aktif", "terpakai"])
+        # Lewat 7 hari: yang sudah dibuka tetap "terpakai", yang belum menjadi "kedaluwarsa"
+        _, daftar = self.riwayat(WAKTU_AWAL + 8 * 24 * SATU_JAM)
+        self.assertEqual([baris["status"] for baris in daftar], ["kedaluwarsa", "terpakai"])
+
+    def test_riwayat_link_24_jam_yang_sudah_dibuka_tetap_aktif(self):
+        token = self.bagikan_dan_ambil_token("24j")
+        self.assertEqual(self.lihat(token)[0].status, 200)
+        jawaban, isi = self.minta("GET", "/api/riwayat")
+        self.assertEqual([baris["status"] for baris in json.loads(isi)], ["aktif"])
 
     # --- baca body: berlaku untuk /api/bagikan dan /api/cek ------------------
 

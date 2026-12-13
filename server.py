@@ -5,6 +5,7 @@
 - GET  /api/lihat   : cek token link, decode .stecu, sisipkan watermark terlihat dan watermark LSB
   (ID penerima), lalu kirim gambar BMP ke penerima.
 - POST /api/cek     : baca ID dari foto BMP yang ditemukan, lalu sebutkan penerima asalnya.
+- GET  /api/riwayat : daftar pembagian terakhir beserta status link-nya.
 
 Jalankan:  python3 server.py   lalu buka http://localhost:8000
 """
@@ -39,6 +40,7 @@ BATAS_FOTO_CEK = 8 * 1024 * 1024  # 8 MB: cukup untuk BMP tangkapan layar 1920×
 # makan ±2 detik per 0,5 juta pixel, jadi gambar raksasa ditolak supaya server tidak macet.
 PIXEL_MAKS = 1024 * 1024
 PANJANG_NAMA_MAKS = 40
+JUMLAH_RIWAYAT = 20  # banyaknya pembagian terakhir yang ditampilkan di riwayat
 # Nama penerima digambar dengan font watermark 5×7 yang hanya punya
 # huruf A–Z (huruf kecil diubah ke kapital), angka, spasi, dan tanda : / . - ,
 HURUF_NAMA = set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 :/.-,")
@@ -130,6 +132,17 @@ class GudangBagikan:
         return token, catatan
 
     @staticmethod
+    def status_link(catatan, waktu):
+        """Status satu link pada saat waktu (detik sejak 1970).
+        Output: "terpakai" (link sekali-buka yang sudah dibuka), "kedaluwarsa", atau "aktif".
+        "terpakai" diperiksa lebih dulu, jadi tetap dipakai walau link-nya juga sudah lewat waktu."""
+        if catatan["sekali"] and catatan["dipakai"]:
+            return "terpakai"
+        if waktu > catatan["berlaku_sampai"]:
+            return "kedaluwarsa"
+        return "aktif"
+
+    @staticmethod
     def cari_yang_berlaku(daftar, token, waktu):
         """Cari catatan milik token. Melempar LinkDitolak bila token tidak dikenal,
         sudah kedaluwarsa, atau link sekali-buka yang sudah dibuka."""
@@ -137,9 +150,10 @@ class GudangBagikan:
         catatan = next((c for c in daftar if c["token_hash"] == dicari), None)
         if catatan is None:
             raise LinkDitolak(404, "Link tidak dikenal. Periksa lagi alamatnya, atau minta link baru ke pengirim.")
-        if catatan["sekali"] and catatan["dipakai"]:
+        status = GudangBagikan.status_link(catatan, waktu)
+        if status == "terpakai":
             raise LinkDitolak(410, "Link ini hanya bisa dibuka sekali dan sudah dibuka. Minta link baru ke pengirim.")
-        if waktu > catatan["berlaku_sampai"]:
+        if status == "kedaluwarsa":
             raise LinkDitolak(410, "Link ini sudah kedaluwarsa. Minta link baru ke pengirim.")
         return catatan
 
@@ -168,6 +182,18 @@ class GudangBagikan:
             daftar = self.baca_daftar()
         catatan_per_id = {catatan["id"]: catatan for catatan in daftar}
         return catatan_per_id.get(putuskan_id(hasil_baca, catatan_per_id))
+
+    def riwayat(self, waktu):
+        """Daftar 20 pembagian terakhir, yang terbaru lebih dulu.
+        Hanya 5 kunci di bawah ini yang disalin. ID watermark, nama file, dan hash token
+        tidak pernah keluar dari server."""
+        with self.kunci:
+            daftar = self.baca_daftar()
+        # shares.json selalu ditambah di belakang, jadi 20 yang terbaru = 20 terakhir, lalu dibalik
+        return [{"penerima": catatan["penerima"], "dibuat": catatan["dibuat"],
+                 "berlaku_sampai": catatan["berlaku_sampai"], "sekali": catatan["sekali"],
+                 "status": self.status_link(catatan, waktu)}
+                for catatan in reversed(daftar[-JUMLAH_RIWAYAT:])]
 
 
 class PenanganStecu(http.server.SimpleHTTPRequestHandler):
@@ -209,6 +235,9 @@ class PenanganStecu(http.server.SimpleHTTPRequestHandler):
         alamat = urlsplit(self.path)
         if alamat.path == "/api/lihat":
             self.api_lihat(parse_qs(alamat.query))
+        elif alamat.path == "/api/riwayat":
+            # Balas JSON [{penerima, dibuat, berlaku_sampai, sekali, status}]
+            self.kirim_json(200, self.server.gudang.riwayat(sekarang()))
         elif alamat.path.startswith("/api/"):
             self.kirim_json(404, {"galat": "Alamat API tidak dikenal"})
         else:

@@ -2,6 +2,26 @@
 // Gambar = { width, height, data: Uint8ClampedArray RGBA }.
 
 /**
+ * Mengubah gambar berwarna menjadi abu-abu (grayscale).
+ * Input : pixel = gambar.
+ * Output: gambar baru dengan R = G = B; alpha sama dan gambar masukan tidak diubah.
+ * Rumus : Y = 0.299·R + 0.587·G + 0.114·B (dibulatkan), lalu R = G = B = Y.
+ * Bobot hijau paling besar karena mata manusia paling peka terhadap cahaya hijau.
+ * Bila dipakai bersama regangkanKontras(), fungsi ini dijalankan lebih dulu.
+ */
+export function jadikanGrayscale(pixel) {
+  const { width, height, data } = pixel;
+  const hasil = new Uint8ClampedArray(data);
+  for (let i = 0; i < data.length; i += 4) {
+    const Y = Math.round(0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
+    hasil[i] = Y;
+    hasil[i + 1] = Y;
+    hasil[i + 2] = Y;
+  }
+  return { width, height, data: hasil };
+}
+
+/**
  * Contrast stretching (peregangan kontras) berdasarkan histogram luminance.
  * Input : pixel = gambar, persenBawah & persenAtas = persentil (default 1 dan 99).
  * Output: gambar baru; gambar masukan tidak diubah.

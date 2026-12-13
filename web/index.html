@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
   <title>STECU | Ambil foto KTP</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
@@ -19,7 +19,7 @@
   </header>
 
   <main class="halaman">
-    <section class="panel-aksi" aria-labelledby="judul-ambil">
+    <section aria-labelledby="judul-ambil">
       <h1 id="judul-ambil">Ambil foto KTP</h1>
       <p class="keterangan">
         Unggah foto atau pakai kamera. Foto diolah di peramban ini dan baru
@@ -42,6 +42,10 @@
       <div id="panel-sudut" class="panel-sudut" hidden>
         <h2>Tandai sudut kartu</h2>
         <p id="petunjuk-sudut" class="keterangan" aria-live="polite"></p>
+        <label class="pilihan">
+          <input id="pilihan-abu" type="checkbox">
+          Jadikan abu-abu
+        </label>
         <label class="pilihan">
           <input id="pilihan-kontras" type="checkbox">
           Perjelas kontras hasil
@@ -99,8 +103,6 @@
           <p id="keterangan-link" class="keterangan catatan"></p>
         </div>
       </form>
-
-      <p id="pesan" class="pesan" role="status" aria-live="polite"></p>
     </section>
 
     <section class="meja" aria-label="Pratinjau foto">
@@ -137,6 +139,26 @@
         <p id="info-watermark" class="info-ukuran"></p>
       </figure>
     </section>
+
+    <section class="riwayat" aria-labelledby="judul-riwayat">
+      <h2 id="judul-riwayat">Riwayat pembagian</h2>
+      <p class="keterangan">20 pembagian terakhir dari server ini, yang terbaru di atas.</p>
+      <p id="keterangan-riwayat" class="keterangan">Memuat riwayat…</p>
+      <table id="tabel-riwayat" class="tabel-riwayat" aria-labelledby="judul-riwayat" hidden>
+        <thead>
+          <tr>
+            <th scope="col">Penerima</th>
+            <th scope="col">Dibuat</th>
+            <th scope="col">Berlaku sampai</th>
+            <th scope="col">Jenis link</th>
+            <th scope="col">Status</th>
+          </tr>
+        </thead>
+        <tbody id="isi-riwayat"></tbody>
+      </table>
+    </section>
   </main>
+
+  <p id="pesan" class="pesan-tempel" role="status" aria-live="polite"></p>
 </body>
 </html>

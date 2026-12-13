@@ -362,6 +362,40 @@ h2 {
 
 .pesan:empty { display: none; }
 
+/* Pesan index.html: lembar kecil yang menempel di bawah layar. Saat kosong ia hanya transparan,
+   bukan display: none, supaya pembaca layar tetap mengumumkan isi berikutnya. */
+.pesan-tempel {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  left: 1rem;
+  width: fit-content;
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 0.75rem 1.1rem;
+  border: 2px solid currentColor;
+  border-radius: 8px;
+  background: var(--kertas);
+  box-shadow: 0 4px 16px rgb(28 42 59 / 30%);
+  color: var(--merah-stempel);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.pesan-tempel.status { color: var(--tinta); }
+
+.pesan-tempel:empty {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Ruang kosong di bawah halaman selama pesan tampil, supaya tombol paling bawah bisa digulir
+   ke atas pesan. scroll-padding menjaga elemen yang difokus keyboard tidak tertutup. */
+html:has(.pesan-tempel:not(:empty)) {
+  padding-bottom: 11rem;
+  scroll-padding-bottom: 11rem;
+}
+
 /* --- Meja pratinjau ------------------------------------------------------- */
 
 /* Foto asli dan hasil lurus berdampingan bila layar cukup lebar. */
@@ -476,6 +510,67 @@ h2 {
 }
 
 .info-ukuran:empty { display: none; }
+
+/* --- Riwayat pembagian ---------------------------------------------------- */
+
+.riwayat {
+  grid-column: 1 / -1; /* selebar halaman, di bawah panel aksi dan meja */
+  min-width: 0;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--garis);
+}
+
+.tabel-riwayat {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabel-riwayat[hidden] { display: none; }
+
+.tabel-riwayat th,
+.tabel-riwayat td {
+  padding: 0.6rem 1rem 0.6rem 0;
+  border-bottom: 1px solid var(--garis);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere; /* nama penerima tanpa spasi tetap muat */
+}
+
+.tabel-riwayat th {
+  color: var(--abu);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.tabel-riwayat td:first-child,
+.tabel-riwayat td:last-child { font-weight: 600; }
+
+/* Layar sempit: setiap baris tabel menjadi satu kartu, judul kolom pindah ke depan isinya. */
+@media (max-width: 699px) {
+  .tabel-riwayat thead { display: none; }
+  .tabel-riwayat,
+  .tabel-riwayat tbody,
+  .tabel-riwayat tr { display: block; }
+
+  .tabel-riwayat tr {
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--garis);
+  }
+
+  .tabel-riwayat td {
+    display: grid;
+    grid-template-columns: 8rem 1fr;
+    padding: 0.15rem 0;
+    border: 0;
+  }
+
+  .tabel-riwayat td::before {
+    content: attr(data-judul);
+    color: var(--abu);
+    font-weight: 400;
+  }
+}
 
 /* --- Halaman penerima (lihat.html) ---------------------------------------- */
 

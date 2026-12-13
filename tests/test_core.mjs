@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { selesaikanSPL } from '../web/core/matriks.js';
 import { hitungHomografi, terapkanHomografi, luruskan } from '../web/core/perspektif.js';
-import { regangkanKontras } from '../web/core/tingkatkan.js';
+import { jadikanGrayscale, regangkanKontras } from '../web/core/tingkatkan.js';
 import { bacaBmp, tulisBmp } from '../web/core/bmp.js';
 import {
   teksWatermark, pasangWatermarkTerlihat, crc8, sisipkanLsb, bacaLsb,
@@ -279,6 +279,30 @@ uji('regangkanKontras gambar satu warna tidak berubah', () => {
   pastikan(hasil.data.join() === data.join(), 'seharusnya sama');
 });
 
+uji('jadikanGrayscale: R = G = B = luminance (dihitung manual), alpha dan masukan tetap', () => {
+  // merah    0.299·255 = 76.245  → 76     hijau 0.587·255 = 149.685 → 150
+  // biru     0.114·255 = 29.07   → 29     putih 255 → 255 (tidak boleh 254 atau meluap)
+  // campuran 0.299·190 + 0.587·220 + 0.114·242 = 56.81 + 129.14 + 27.588 = 213.538 → 214
+  const data = new Uint8ClampedArray([
+    255, 0, 0, 255, 0, 255, 0, 128, 0, 0, 255, 0, 255, 255, 255, 255, 190, 220, 242, 7,
+  ]);
+  const salinan = data.join();
+  const hasil = jadikanGrayscale({ width: 5, height: 1, data });
+  pastikan(hasil.width === 5 && hasil.height === 1, 'ukuran harus tetap');
+  const harapan = '76,76,76,255,150,150,150,128,29,29,29,0,255,255,255,255,214,214,214,7';
+  pastikan(hasil.data.join() === harapan, `dapat ${hasil.data.join()}`);
+  pastikan(data.join() === salinan, 'gambar masukan tidak boleh berubah');
+});
+
+uji('jadikanGrayscale lalu regangkanKontras: hasil tetap abu-abu dan rentangnya penuh', () => {
+  // Merah gelap (100,0,0) → 29.9 → 30;  kuning muda (200,200,100) → 59.8 + 117.4 + 11.4 = 188.6 → 189
+  const data = new Uint8ClampedArray([100, 0, 0, 255, 200, 200, 100, 255]);
+  const abu = jadikanGrayscale({ width: 2, height: 1, data });
+  pastikan(abu.data.join() === '30,30,30,255,189,189,189,255', `abu ${abu.data.join()}`);
+  const hasil = regangkanKontras(abu, 0, 100);
+  pastikan(hasil.data.join() === '0,0,0,255,255,255,255,255', `kontras ${hasil.data.join()}`);
+});
+
 console.log('kompresi.js');
 
 uji('tabelKuantisasi mengikuti rumus IJG (nilai dihitung manual)', () => {
@@ -352,6 +376,20 @@ uji('header .stecu sesuai tabel SPEC (little-endian)', () => {
   const h = bacaHeaderStecu(byte);
   pastikan(h.versi === 1 && h.width === 856 && h.height === 540 && h.kualitas === 50, JSON.stringify(h));
   pastikan(23 + h.panjangY + h.panjangCb + h.panjangCr === byte.length, 'panjang data tidak cocok dengan ukuran file');
+});
+
+uji('gambar grayscale tetap abu-abu setelah kompres-dekompres q=50', () => {
+  const abu = jadikanGrayscale(ktpLurus);
+  const file = kompresStecu(abu, 50);
+  const hasil = dekompresStecu(file);
+  let bedaTerbesar = 0;
+  for (let i = 0; i < hasil.data.length; i += 4) {
+    const [r, g, b] = [hasil.data[i], hasil.data[i + 1], hasil.data[i + 2]];
+    bedaTerbesar = Math.max(bedaTerbesar, Math.abs(r - g), Math.abs(g - b), Math.abs(r - b));
+  }
+  pastikan(bedaTerbesar <= 1, `beda antarkanal ${bedaTerbesar}`); // 1 = toleransi pembulatan
+  pastikan(hitungPSNR(abu, hasil) > 30, `PSNR ${hitungPSNR(abu, hasil)}`);
+  pastikan(file.length < kompresStecu(ktpLurus, 50).length, 'tanpa warna, filenya harus lebih kecil');
 });
 
 uji('round-trip fixture lurus q=30/50/80: ukuran, rasio, PSNR', () => {

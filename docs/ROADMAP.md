@@ -33,6 +33,8 @@ Centang `[x]` setiap tugas yang selesai dan sudah dites.
 - [x] `POST /api/cek` + `cek.html`
 
 ## Tahap 6 — Rapikan (90%)
-- [ ] Semua kriteria pengujian di SPEC lulus, hasilnya dicatat di `docs/HASIL_UJI.md`
-- [ ] Tampilan sesuai mockup proposal (3 layar), responsif di HP
-- [ ] README cara menjalankan, untuk laporan dan HKI
+- [x] Semua kriteria pengujian di SPEC lulus, hasilnya dicatat di `docs/HASIL_UJI.md`
+- [x] Tampilan sesuai mockup proposal (3 layar), responsif di HP
+- [x] README cara menjalankan, untuk laporan dan HKI
+- [x] 10 foto KTP dummy miring dan uji dari awal sampai akhir (`tests/uji_akhir.py`)
+- [x] Grayscale opsional dan riwayat pembagian (fitur pendukung di proposal)

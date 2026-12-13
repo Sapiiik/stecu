@@ -4,7 +4,7 @@
 
 import { bacaPixel, tampilkanPixel } from './canvas-io.js';
 import { luruskan } from './core/perspektif.js';
-import { regangkanKontras } from './core/tingkatkan.js';
+import { jadikanGrayscale, regangkanKontras } from './core/tingkatkan.js';
 import { kompresStecu, dekompresStecu, hitungPSNR } from './core/kompresi.js';
 import { teksWatermark, pasangWatermarkTerlihat } from './core/watermark.js';
 
@@ -26,6 +26,7 @@ const infoFoto = document.getElementById('info-foto');
 
 const panelSudut = document.getElementById('panel-sudut');
 const petunjukSudut = document.getElementById('petunjuk-sudut');
+const pilihanAbu = document.getElementById('pilihan-abu');
 const pilihanKontras = document.getElementById('pilihan-kontras');
 const tombolLuruskan = document.getElementById('tombol-luruskan');
 const tombolUlangi = document.getElementById('tombol-ulangi');
@@ -56,28 +57,61 @@ const linkAman = document.getElementById('link-aman');
 const tombolSalin = document.getElementById('tombol-salin');
 const keteranganLink = document.getElementById('keterangan-link');
 
+const tabelRiwayat = document.getElementById('tabel-riwayat');
+const isiRiwayat = document.getElementById('isi-riwayat');
+const keteranganRiwayat = document.getElementById('keterangan-riwayat');
+
 const NAMA_SUDUT = ['kiri-atas', 'kanan-atas', 'kanan-bawah', 'kiri-bawah'];
+const TEKS_PROSES = 'Memproses…';
 
 let aliranKamera = null; // MediaStream saat kamera menyala
 let pixelFoto = null;    // foto asli { width, height, data }
 let sudut = [];          // titik [x, y] dalam koordinat pixel foto, maksimal 4
-let pixelLurus = null;   // hasil luruskan() sebelum opsi kontras
-let pixelKontras = null; // regangkanKontras(pixelLurus), dihitung sekali saat pertama dibutuhkan
+let pixelLurus = null;   // hasil luruskan() sebelum opsi abu-abu dan kontras
 let fileStecu = null;    // hasil kompres terakhir (Uint8Array), yang dikirim saat membuat link
+let tundaProses = 0;     // timer pekerjaan yang menunggu di jalankanProses(), 0 bila tidak ada
 let pixelKompres = null; // fileStecu yang sudah dibuka lagi, TANPA watermark; dasar pratinjau watermark
 let tundaWatermark = 0;  // timer pratinjau watermark selama nama penerima diketik
 let sedangMembuatLink = false; // true selama menunggu jawaban POST /api/bagikan
 
+// Pesan galat (merah). Teks kosong menghapus pesan.
 function tampilkanPesan(teks) {
+  pesan.classList.remove('status');
   pesan.textContent = teks;
 }
 
-// Hapus hasil lurus (dipanggil saat titik digeser atau diulang, atau foto diganti).
+// Pemberitahuan biasa yang bukan galat (warna tinta).
+function tampilkanStatus(teks) {
+  pesan.classList.add('status');
+  pesan.textContent = teks;
+}
+
+// Tampilkan "Memproses…" lalu jalankan kerja() sebentar kemudian. Pengolahan gambar membuat peramban
+// berhenti menggambar, jadi tanpa jeda ini tulisan "Memproses…" tidak pernah sempat terlihat.
+// - Timernya hanya satu: klik baru menggantikan yang menunggu, dan hapusHasil() membatalkannya.
+// - File .stecu dan link lama dihapus sekarang juga, supaya tidak terkirim selama jeda.
+function jalankanProses(kerja) {
+  clearTimeout(tundaProses);
+  fileStecu = null;
+  perbaruiTombolBagikan();
+  hasilLink.hidden = true;
+  tampilkanStatus(TEKS_PROSES);
+  tundaProses = setTimeout(() => {
+    tundaProses = 0;
+    kerja();
+    // Pesan lain (misalnya galat dari kerja) dibiarkan tampil
+    if (pesan.textContent === TEKS_PROSES) tampilkanPesan('');
+  }, 50);
+}
+
+// Hapus hasil lurus dan batalkan proses yang menunggu (dipanggil saat titik digeser atau diulang,
+// atau foto diganti).
 function hapusHasil() {
   pixelLurus = null;
-  pixelKontras = null;
   fileStecu = null;
   pixelKompres = null;
+  clearTimeout(tundaProses);
+  tundaProses = 0;
   clearTimeout(tundaWatermark);
   lembarHasil.hidden = true;
   lembarKompres.hidden = true;
@@ -145,9 +179,9 @@ function keKoordinatFoto(clientX, clientY) {
 function geserSudut(i, [x, y]) {
   if (x === sudut[i][0] && y === sudut[i][1]) return; // hanya disentuh, tidak bergeser
   sudut[i] = [x, y];
-  if (pixelLurus) {
+  if (pixelLurus || tundaProses) {
     hapusHasil();
-    tampilkanPesan('Titik sudut berubah. Klik Luruskan Kartu lagi.');
+    tampilkanStatus('Titik sudut berubah. Klik Luruskan Kartu lagi.');
   }
   gambarSudut();
 }
@@ -192,16 +226,16 @@ tombolUlangi.addEventListener('click', () => {
 
 // --- Luruskan ----------------------------------------------------------------
 
+// Terapkan opsi abu-abu dan kontras ke pixelLurus (abu-abu dulu, sesuai SPEC), tampilkan, lalu
+// kompres. Selalu dihitung ulang dari pixelLurus, jadi cocok dengan semua pilihan saat ini.
 function tampilkanHasil() {
   let pixel = pixelLurus;
-  if (pilihanKontras.checked) {
-    if (!pixelKontras) pixelKontras = regangkanKontras(pixelLurus);
-    pixel = pixelKontras;
-  }
+  if (pilihanAbu.checked) pixel = jadikanGrayscale(pixel);
+  if (pilihanKontras.checked) pixel = regangkanKontras(pixel);
   tampilkanPixel(kanvasHasil, pixel);
   infoHasil.textContent = `${pixel.width} × ${pixel.height} piksel`;
   lembarHasil.hidden = false;
-  kompres();
+  kompres(pixel);
 }
 
 // Batas ukuran unggahan .stecu ke server (SPEC Modul 3).
@@ -224,10 +258,9 @@ function perbaruiTombolBagikan() {
   tombolBagikan.textContent = sedangMembuatLink ? 'Membuat link…' : 'Buat Link Aman';
 }
 
-// Kompres hasil lurus yang sedang tampil ke .stecu, buka lagi, lalu tampilkan
+// Kompres asli (hasil lurus yang sedang tampil) ke .stecu, buka lagi, lalu tampilkan
 // gambar hasil dekompresi beserta ukuran, rasio, dan PSNR.
-function kompres() {
-  const asli = pilihanKontras.checked ? pixelKontras : pixelLurus;
+function kompres(asli) {
   const kualitas = Number(sliderKualitas.value);
   nilaiKualitas.textContent = kualitas; // sinkron walau peramban memulihkan posisi slider
   try {
@@ -241,11 +274,10 @@ function kompres() {
     panelBagikan.hidden = true;
     return;
   }
-  tampilkanPesan(fileStecu.length > BATAS_UKURAN_STECU
-    ? 'File .stecu lebih dari 2 MB, terlalu besar untuk dibagikan. Turunkan kualitas.'
-    : '');
+  if (fileStecu.length > BATAS_UKURAN_STECU) {
+    tampilkanPesan('File .stecu lebih dari 2 MB, terlalu besar untuk dibagikan. Turunkan kualitas.');
+  }
   perbaruiTombolBagikan();
-  hasilLink.hidden = true; // link lama menunjuk ke file .stecu sebelumnya, bukan yang ini
 
   const mentah = asli.width * asli.height * 3; // 3 byte (R, G, B) per pixel
   ukuranMentah.textContent = formatUkuran(mentah);
@@ -263,32 +295,32 @@ function kompres() {
   panelBagikan.hidden = false;
 }
 
+// Hitung ulang hasil setelah kualitas, abu-abu, atau kontras diubah. Sebelum kartu diluruskan belum
+// ada yang dihitung; pilihannya dibaca nanti oleh tampilkanHasil().
+function perbaruiHasil() {
+  if (pixelLurus) jalankanProses(tampilkanHasil);
+}
+
 // Saat slider digeser hanya angkanya yang berubah. Kompresi (±0,1 detik, lebih lama di HP)
 // dijalankan sekali ketika slider dilepas, supaya geseran tidak tersendat.
 sliderKualitas.addEventListener('input', () => {
   nilaiKualitas.textContent = sliderKualitas.value;
 });
-sliderKualitas.addEventListener('change', () => {
-  if (pixelLurus) kompres();
-});
+sliderKualitas.addEventListener('change', perbaruiHasil);
+pilihanAbu.addEventListener('change', perbaruiHasil);
+pilihanKontras.addEventListener('change', perbaruiHasil);
 
-tombolLuruskan.addEventListener('click', () => {
+tombolLuruskan.addEventListener('click', () => jalankanProses(() => {
   try {
     pixelLurus = luruskan(pixelFoto, sudut);
-    pixelKontras = null;
   } catch (galat) {
     // Pesan dari luruskan() menjelaskan masalahnya: titik bertumpuk, segaris, atau urutan salah
     tampilkanPesan(`Kartu belum bisa diluruskan. ${galat.message}`);
     return;
   }
-  tampilkanPesan('');
   tampilkanHasil();
   lembarHasil.scrollIntoView({ block: 'nearest' }); // di HP hasil ada di bawah foto
-});
-
-pilihanKontras.addEventListener('change', () => {
-  if (pixelLurus) tampilkanHasil();
-});
+}));
 
 // --- Bagikan -----------------------------------------------------------------
 
@@ -359,10 +391,12 @@ panelBagikan.addEventListener('submit', async (e) => {
     });
     const isi = await jawaban.json().catch(() => ({}));
     if (!jawaban.ok) throw new Error(isi.galat || `Server menjawab ${jawaban.status}.`);
+    muatRiwayat(); // link-nya sudah tercatat di server, walau mungkin tidak ditampilkan di bawah ini
     if (dikirim !== fileStecu) {
-      // Titik, kualitas, kontras, atau foto diubah selama menunggu: link ini untuk versi lama,
-      // jangan ditampilkan. fileStecu null berarti kartunya perlu diluruskan dulu.
-      tampilkanPesan(fileStecu
+      // Titik, kualitas, abu-abu, kontras, atau foto diubah selama menunggu: link ini untuk versi lama,
+      // jangan ditampilkan. Bila tidak ada file baru dan tidak ada yang sedang diproses, kartunya
+      // perlu diluruskan dulu.
+      tampilkanPesan(fileStecu || tundaProses
         ? 'Pengaturan berubah saat link dibuat. Klik Buat Link Aman lagi.'
         : 'Titik atau foto berubah saat link dibuat. Klik Luruskan Kartu lagi, lalu buat link baru.');
       return;
@@ -393,27 +427,80 @@ tombolSalin.addEventListener('click', async () => {
   } catch {
     // Izin papan klip ditolak: pilih teksnya supaya bisa disalin manual
     linkAman.select();
-    tampilkanPesan('Link sudah dipilih. Tekan Ctrl+C untuk menyalin.');
+    tampilkanStatus('Link sudah dipilih. Tekan Ctrl+C untuk menyalin.');
   }
 });
 
+// --- Riwayat pembagian -------------------------------------------------------
+
+const TEKS_STATUS = { aktif: 'Masih aktif', terpakai: 'Sudah dibuka', kedaluwarsa: 'Kedaluwarsa' };
+const judulKolom = [...tabelRiwayat.querySelectorAll('thead th')].map((th) => th.textContent);
+let nomorRiwayat = 0; // nomor permintaan terakhir; jawaban untuk nomor yang lebih lama diabaikan
+
+// Satu pembagian menjadi satu baris tabel. textContent dipakai supaya nama tidak dibaca sebagai HTML.
+function buatBarisRiwayat(bagikan) {
+  const baris = document.createElement('tr');
+  const isiKolom = [
+    bagikan.penerima,
+    formatWaktu(bagikan.dibuat),
+    formatWaktu(bagikan.berlaku_sampai),
+    bagikan.sekali ? 'Sekali buka' : 'Bisa dibuka berulang',
+    TEKS_STATUS[bagikan.status],
+  ];
+  isiKolom.forEach((teks, i) => {
+    const sel = document.createElement('td');
+    sel.dataset.judul = judulKolom[i]; // ditampilkan CSS di layar sempit
+    sel.textContent = teks;
+    baris.append(sel);
+  });
+  return baris;
+}
+
+// Ambil 20 pembagian terakhir (GET /api/riwayat) lalu isi tabel. Kalimat di atas tabel dipakai
+// untuk keadaan kosong atau gagal.
+async function muatRiwayat() {
+  const nomor = ++nomorRiwayat;
+  let daftar = [];
+  let teks = 'Belum ada pembagian. Link yang kamu buat akan tercatat di sini.';
+  try {
+    const jawaban = await fetch('/api/riwayat');
+    if (!jawaban.ok) throw new Error(`Server menjawab ${jawaban.status}.`);
+    daftar = await jawaban.json();
+  } catch {
+    teks = 'Riwayat belum bisa dimuat. Pastikan server.py berjalan, lalu muat ulang halaman.';
+  }
+  if (nomor !== nomorRiwayat) return;
+  isiRiwayat.replaceChildren(...daftar.map(buatBarisRiwayat));
+  tabelRiwayat.hidden = daftar.length === 0;
+  keteranganRiwayat.textContent = teks;
+  keteranganRiwayat.hidden = daftar.length > 0;
+}
+
+muatRiwayat();
+
 // --- Unggah file -------------------------------------------------------------
+
+// Nomor foto yang terakhir dipilih atau diambil. Bila saat file selesai dibuka nomornya sudah bukan
+// yang terakhir, hasil dan galatnya milik foto lama dan tidak boleh ditampilkan (sama seperti cek.js).
+let nomorFoto = 0;
 
 inputFile.addEventListener('change', async () => {
   const file = inputFile.files[0];
   if (!file) return;
+  inputFile.value = ''; // supaya file yang sama bisa dipilih lagi
+  const nomor = ++nomorFoto;
   const alamat = URL.createObjectURL(file);
   const img = new Image();
   img.src = alamat;
   try {
     await img.decode();
-    tampilkanFoto(bacaPixel(img));
-    tampilkanPesan('');
+    if (nomor === nomorFoto) tampilkanFoto(bacaPixel(img));
   } catch {
-    tampilkanPesan('File ini tidak bisa dibaca sebagai gambar. Pilih file JPG, PNG, atau BMP.');
+    if (nomor === nomorFoto) {
+      tampilkanPesan('File ini tidak bisa dibaca sebagai gambar. Pilih file JPG, PNG, atau BMP.');
+    }
   } finally {
     URL.revokeObjectURL(alamat);
-    inputFile.value = ''; // supaya file yang sama bisa dipilih lagi
   }
 });
 
@@ -469,5 +556,6 @@ tombolAmbil.addEventListener('click', () => {
     tampilkanPesan('Kamera belum siap. Tunggu sampai gambar kamera muncul, lalu ambil lagi.');
     return;
   }
+  nomorFoto++; // file yang masih dibuka tidak boleh menimpa foto kamera ini
   tampilkanFoto(bacaPixel(videoKamera)); // ambil satu frame video; kamera dimatikan di tampilkanFoto
 });

@@ -1,6 +1,9 @@
 # File .stecu dan shares.json dibuat server saat berjalan
 data/
 
+# Foto uji akhir (besar), dibuat ulang dengan: python3 tests/buat_foto_uji.py
+tests/fixtures/foto_uji/
+
 __pycache__/
 
 # Konfigurasi Claude Code (lokal, tidak ikut repo)

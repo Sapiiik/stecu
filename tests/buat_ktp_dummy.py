@@ -203,20 +203,20 @@ def ambil_bilinear(gambar, x, y):
     )
 
 
-def buat_foto_miring(kartu):
-    """Tempel kartu ke foto 1000x750 secara perspektif dengan inverse mapping:
+def buat_foto_miring(kartu, sudut=SUDUT_MIRING, lebar=LEBAR_FOTO, tinggi=TINGGI_FOTO):
+    """Tempel kartu ke foto lebar x tinggi secara perspektif dengan inverse mapping:
     untuk tiap pixel foto, cari (u,v) di kartu lewat invers homografi, lalu ambil warnanya."""
-    foto = Gambar(LEBAR_FOTO, TINGGI_FOTO, (0, 0, 0))
+    foto = Gambar(lebar, tinggi, (0, 0, 0))
     # Latar meja: abu kecokelatan, sedikit lebih terang ke bawah, dengan garis serat diagonal
-    for y in range(TINGGI_FOTO):
-        dasar = 70 + y * 30 // TINGGI_FOTO
-        for x in range(LEBAR_FOTO):
+    for y in range(tinggi):
+        dasar = 70 + y * 30 // tinggi
+        for x in range(lebar):
             serat = 8 if (x + 2 * y) % 23 < 3 else 0
             foto.titik(x, y, (dasar + 20 + serat, dasar + 10 + serat, dasar + serat))
 
-    h_inv = invers_3x3(homografi_persegi_ke_segiempat(SUDUT_MIRING))
-    for y in range(TINGGI_FOTO):
-        for x in range(LEBAR_FOTO):
+    h_inv = invers_3x3(homografi_persegi_ke_segiempat(sudut))
+    for y in range(tinggi):
+        for x in range(lebar):
             px, py = x + 0.5, y + 0.5  # pusat pixel
             w = h_inv[2][0] * px + h_inv[2][1] * py + h_inv[2][2]
             u = (h_inv[0][0] * px + h_inv[0][1] * py + h_inv[0][2]) / w

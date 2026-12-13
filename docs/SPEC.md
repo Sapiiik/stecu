@@ -31,6 +31,8 @@ aturan di CLAUDE.md yang menang.
   ambil warna dengan **interpolasi bilinear** dari 4 tetangga.
 - `regangkanKontras(pixel, persenBawah=1, persenAtas=99)`: histogram luminance,
   ambil persentil, petakan linear ke 0–255.
+- `jadikanGrayscale(pixel)` (opsional di UI, bawaannya mati): R = G = B = pembulatan dari
+  `0.299R + 0.587G + 0.114B`. Bila kedua opsi dipilih, urutannya grayscale dulu, baru kontras.
 
 ## Modul 2: Kompresi (`web/core/kompresi.js`, `core_py/stecu_codec.py`)
 
@@ -82,6 +84,12 @@ Stdlib saja: `http.server`, `json`, `secrets`, `hashlib`, `time`, `os`.
 | `POST /api/bagikan` | body: biner .stecu; header `X-Penerima` (URL-encoded), `X-Berlaku` (`sekali`/`24j`/`7h`). Simpan file, buat `id` 32-bit acak unik + `token = secrets.token_urlsafe(24)`, simpan `sha256(token)` saja. Balas JSON `{link, id, berlaku_sampai}` |
 | `GET /api/lihat?t=<token>` | cek hash token, kedaluwarsa, status sekali-buka. Decode .stecu, sisipkan watermark, balas `image/bmp`. Tandai `dipakai` untuk mode sekali |
 | `POST /api/cek` | body: BMP. Baca ID dari LSB dengan aturan Modul 4, balas JSON `{ditemukan:true, penerima, dibuat}` atau `{ditemukan:false, alasan}` |
+| `GET /api/riwayat` | 20 pembagian terakhir, yang terbaru lebih dulu. Balas JSON `[{penerima, dibuat, berlaku_sampai, sekali, status}]` |
+
+`status` = `aktif`, `terpakai` (link sekali buka yang sudah dibuka), atau `kedaluwarsa`, dihitung dengan jam
+server. Bila link sudah terpakai dan juga lewat waktu, statusnya `terpakai`. Jawaban riwayat tidak pernah
+memuat `id`, `file`, `token_hash`, atau link. Tidak ada akun, jadi riwayat berisi semua pembagian di server
+ini; tampil di bagian bawah `index.html`.
 
 `data/shares.json`: daftar `{id, file, penerima, dibuat, berlaku_sampai, sekali, dipakai, token_hash}`.
 Batasi ukuran unggahan (misal 2 MB) dan validasi header .stecu sebelum disimpan.
@@ -161,8 +169,8 @@ Fungsi tulis dan baca di kedua bahasa.
 
 | Fitur | Kriteria |
 |---|---|
-| Koreksi perspektif | Tepi kartu dummy miring jadi lurus, teks terbaca |
-| Kompresi | Rasio & PSNR tercatat untuk q=30/50/80; teks terbaca di q=50 |
+| Koreksi perspektif | 10 foto dummy dengan kemiringan berbeda: tepi kartu jadi lurus, teks terbaca |
+| Kompresi | Rasio & PSNR tercatat untuk q=30/50/80 pada 10 foto; teks terbaca di q=50; target < 200 KB di q=50 tanpa opsi kontras |
 | Encode/decode | Round-trip JS↔Python konsisten, header benar |
 | Link | Sekali-buka ditolak di pembukaan kedua; link kedaluwarsa ditolak |
 | LSB | ID terbaca dari BMP utuh dan yang dipotong 25% dari atas, bawah, kiri, atau kanan |
