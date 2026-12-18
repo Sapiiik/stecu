@@ -335,7 +335,7 @@ harapkan.
 
 ### Lampiran 1. Tautan Repositori
 
-Kode sumber dan dokumentasi STECU: [Link Repositori / Google Drive]
+Kode sumber dan dokumentasi STECU: https://github.com/Sapiiik/stecu
 
 ### Lampiran 2. Cuplikan Kode Inti
 
